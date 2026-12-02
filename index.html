@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Metadata Vault — Local Image Metadata Cleaner</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ui-theme');
+          var isDark =
+            saved === 'dark' ||
+            ((!saved || saved === 'system') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark-mode', isDark);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-dvh bg-secondary text-primary antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
