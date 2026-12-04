@@ -5,18 +5,18 @@ interface VaultBrandMarkProps {
 }
 
 /**
- * Bespoke Vault Shield-Aperture SVG emblem styled within Untitled UI's framed surface tokens.
+ * Calm, minimalist Shield-Aperture SVG emblem.
  */
 export const VaultBrandMark = ({ markRef }: VaultBrandMarkProps) => {
   return (
     <div
       ref={markRef}
       aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-fg-brand-secondary shadow-xs ring-1 ring-secondary ring-inset"
+      className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-primary shadow-xs"
     >
       <svg
-        width="22"
-        height="22"
+        width="18"
+        height="18"
         viewBox="0 0 24 24"
         fill="none"
         className="vault-brand-svg"
@@ -31,13 +31,13 @@ export const VaultBrandMark = ({ markRef }: VaultBrandMarkProps) => {
         <circle
           cx="12"
           cy="11.5"
-          r="3.5"
+          r="3.2"
           stroke="currentColor"
           strokeWidth="1.6"
           className="vault-brand-ring"
         />
         <path
-          d="M9.5 14L14.5 9"
+          d="M9.6 13.9L14.4 9.1"
           stroke="currentColor"
           strokeWidth="1.6"
           strokeLinecap="round"

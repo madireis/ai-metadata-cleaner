@@ -7,21 +7,25 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="color-scheme" content="light dark" />
-    <title>Metadata Vault — Local Image Metadata Cleaner</title>
+    <meta
+      name="description"
+      content="Free browser-based image metadata remover and AI provenance checker. Strip EXIF, GPS, XMP, IPTC, C2PA, and Stable Diffusion or ComfyUI prompts locally with zero uploads."
+    />
+    <title>Metadata Cleaner — Private Browser Image Cleaner</title>
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('ui-theme');
+          var saved = localStorage.getItem('cleaner-theme');
           var isDark =
             saved === 'dark' ||
             ((!saved || saved === 'system') &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark-mode', isDark);
+          document.documentElement.classList.toggle('dark', isDark);
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="min-h-dvh bg-secondary text-primary antialiased">
+  <body class="min-h-dvh bg-background text-foreground antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

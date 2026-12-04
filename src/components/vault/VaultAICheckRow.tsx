@@ -1,19 +1,24 @@
 import { useEffect, useRef } from 'react';
 import {
-  Camera01,
-  ChevronRight,
-  CpuChip01,
-  InfoCircle,
-  ShieldTick,
-  Trash01,
-} from '@untitledui/icons';
-import { Badge, BadgeWithIcon } from '@/components/base/badges/badges';
-import { Button } from '@/components/base/buttons/button';
-import { ButtonUtility } from '@/components/base/buttons/button-utility';
+  Camera,
+  ChevronDown,
+  Cpu,
+  HelpCircle,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { formatBytes } from '@/core/report';
 import type { AICheckSummary, AISignal } from '@/core/types';
+import { cn } from '@/lib/utils';
 import { playRowLedgerReveal } from '@/ui/motion';
-import { cx } from '@/utils/cx';
 
 export interface AICheckItem {
   id: string;
@@ -33,23 +38,25 @@ interface VaultAICheckRowProps {
   onRemove: (id: string) => void;
 }
 
-function signalBadgeProps(signal: AISignal): {
-  color: 'error' | 'success' | 'gray';
-  label: string;
-} {
+function signalTag(signal: AISignal): { className: string; label: string } {
   if (signal.direction === 'ai') {
     return {
-      color: 'error',
-      label: signal.strength === 'strong' ? 'AI confirmed' : 'AI advisory',
+      className:
+        'border-destructive/25 bg-destructive/10 text-destructive',
+      label: signal.strength === 'strong' ? 'AI found' : 'AI hint',
     };
   }
   if (signal.direction === 'camera') {
     return {
-      color: 'success',
-      label: signal.strength === 'advisory' ? 'Camera advisory' : 'Camera signal',
+      className:
+        'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+      label: signal.strength === 'advisory' ? 'Camera hint' : 'Camera',
     };
   }
-  return { color: 'gray', label: 'Neutral' };
+  return {
+    className: 'border-border bg-muted text-muted-foreground',
+    label: 'Neutral',
+  };
 }
 
 export const VaultAICheckRow = ({
@@ -59,7 +66,7 @@ export const VaultAICheckRow = ({
   onSendToClean,
   onRemove,
 }: VaultAICheckRowProps) => {
-  const rowRef = useRef<HTMLElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const animatedRef = useRef(false);
 
   useEffect(() => {
@@ -71,152 +78,130 @@ export const VaultAICheckRow = ({
 
   const { summary } = item;
 
-  const verdictBadge =
-    summary.verdict === 'ai-detected' ? (
-      <BadgeWithIcon
-        type="color"
-        size="sm"
-        color="error"
-        iconLeading={CpuChip01}
-      >
-        AI metadata detected
-      </BadgeWithIcon>
-    ) : summary.verdict === 'likely-camera' ? (
-      <BadgeWithIcon
-        type="color"
-        size="sm"
-        color="success"
-        iconLeading={Camera01}
-      >
-        Camera metadata
-      </BadgeWithIcon>
-    ) : (
-      <BadgeWithIcon
-        type="color"
-        size="sm"
-        color="gray"
-        iconLeading={InfoCircle}
-      >
-        Inconclusive
-      </BadgeWithIcon>
-    );
-
-  const verdictPanelClasses =
-    summary.verdict === 'ai-detected'
-      ? 'bg-utility-red-50 ring-utility-red-200 text-utility-red-700'
-      : summary.verdict === 'likely-camera'
-        ? 'bg-utility-green-50 ring-utility-green-200 text-utility-green-700'
-        : 'bg-primary ring-secondary text-secondary';
-
   return (
-    <article
-      ref={rowRef}
-      className="overflow-hidden rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5">
-        <button
-          type="button"
-          aria-expanded={item.expanded}
-          onClick={() => onToggle(item.id)}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md text-left outline-brand focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          <ChevronRight
-            aria-hidden="true"
-            className={cx(
-              'size-4 shrink-0 text-fg-quaternary transition-transform duration-150',
-              item.expanded && 'rotate-90',
-            )}
-          />
+    <Card ref={rowRef} className="gap-0 overflow-hidden py-0 shadow-xs">
+      <div className="space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3.5">
+            <img
+              src={item.thumbnailUrl}
+              alt={`Preview of ${item.originalName}`}
+              decoding="async"
+              className="size-11 shrink-0 rounded-lg border border-border bg-muted object-cover"
+            />
 
-          <img
-            src={item.thumbnailUrl}
-            alt={`Preview of ${item.originalName}`}
-            decoding="async"
-            className="size-9.5 shrink-0 rounded-md bg-secondary object-cover ring-1 ring-secondary ring-inset"
-          />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {item.originalName}
+                </p>
+                {summary.verdict === 'ai-detected' ? (
+                  <Badge variant="destructive">
+                    <Cpu className="size-3" />
+                    AI metadata detected
+                  </Badge>
+                ) : summary.verdict === 'likely-camera' ? (
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  >
+                    <Camera className="size-3" />
+                    Camera metadata
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">
+                    <HelpCircle className="size-3" />
+                    Inconclusive
+                  </Badge>
+                )}
+              </div>
 
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-primary">
-              {item.originalName}
-            </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-tertiary tabular-nums">
-              <span>{formatBytes(item.fileSize)}</span>
-              {summary.width && summary.height && (
-                <span>
-                  · {summary.width}×{summary.height}
-                </span>
-              )}
-              {verdictBadge}
+              <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                {formatBytes(item.fileSize)}
+                {summary.width && summary.height
+                  ? ` · ${summary.width} × ${summary.height}`
+                  : ''}
+              </p>
             </div>
           </div>
-        </button>
 
-        <div className="flex shrink-0 items-center gap-1.5 max-[559px]:w-full max-[559px]:justify-end">
-          <Button
-            color="secondary"
-            size="xs"
-            iconLeading={ShieldTick}
-            onClick={() => onSendToClean(item)}
-          >
-            Clean metadata
-          </Button>
-          <ButtonUtility
-            color="tertiary"
-            size="xs"
-            icon={Trash01}
-            tooltip="Remove from list"
-            aria-label={`Remove ${item.originalName}`}
-            onClick={() => onRemove(item.id)}
-          />
+          <div className="flex shrink-0 items-center gap-1.5 max-[559px]:w-full max-[559px]:justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onSendToClean(item)}
+            >
+              <Sparkles className="size-3.5" />
+              Clean metadata
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Remove ${item.originalName}`}
+              title="Remove"
+              onClick={() => onRemove(item.id)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
         </div>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {summary.explanation}
+        </p>
       </div>
 
-      {item.expanded && (
-        <div className="flex flex-col gap-2.5 border-t border-secondary bg-secondary p-2.5">
-          <div
-            className={cx(
-              'rounded-lg px-3 py-2.5 ring-1 ring-inset',
-              verdictPanelClasses,
-            )}
+      <Collapsible open={item.expanded} onOpenChange={() => onToggle(item.id)}>
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            aria-expanded={item.expanded}
+            className="flex w-full items-center justify-between border-t border-border/70 bg-muted/30 px-4 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:px-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold tracking-wide uppercase">
-                {summary.headline}
-              </p>
-              <span className="font-mono text-xs tabular-nums">
-                Signal index: {summary.aiScore}/100
-              </span>
-            </div>
-            <p className="mt-1 text-xs opacity-90">{summary.explanation}</p>
-          </div>
+            <span>
+              {item.expanded
+                ? 'Hide inspection details'
+                : `Show inspection details (${summary.signals.length} signals)`}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 transition-transform duration-150',
+                item.expanded && 'rotate-180',
+              )}
+            />
+          </button>
+        </CollapsibleTrigger>
 
-          <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-primary px-3 py-2.5 ring-1 ring-secondary ring-inset">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold tracking-wider text-tertiary uppercase">
+        <CollapsibleContent>
+          <div className="grid grid-cols-1 gap-3 border-t border-border/60 bg-muted/20 p-4 min-[560px]:grid-cols-2 sm:p-5">
+            <div className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-border bg-card p-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-foreground">
                 <span>Observed signals</span>
-                <span className="font-mono tabular-nums">
+                <span className="font-mono text-muted-foreground tabular-nums">
                   {summary.signals.length}
                 </span>
               </div>
 
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
                 {summary.signals.map((signal) => {
-                  const badge = signalBadgeProps(signal);
+                  const tag = signalTag(signal);
                   return (
                     <li
                       key={signal.id}
                       data-ledger-before-item
-                      className="flex flex-col gap-0.5 border-b border-secondary pb-1.5 last:border-b-0 last:pb-0"
+                      className="flex flex-col gap-1 border-b border-border/60 pb-2 last:border-b-0 last:pb-0"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-mono text-xs font-semibold text-primary">
+                        <span className="font-mono text-xs font-medium text-foreground">
                           {signal.title}
                         </span>
-                        <Badge type="color" size="sm" color={badge.color}>
-                          {badge.label}
+                        <Badge variant="outline" className={tag.className}>
+                          {tag.label}
                         </Badge>
                       </div>
-                      <span className="font-mono text-[11px] text-tertiary">
+                      <span className="text-[11px] leading-relaxed text-muted-foreground">
                         {signal.detail}
                       </span>
                     </li>
@@ -225,30 +210,30 @@ export const VaultAICheckRow = ({
               </ul>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-primary px-3 py-2.5 ring-1 ring-secondary ring-inset">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold tracking-wider text-tertiary uppercase">
+            <div className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-border bg-card p-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-foreground">
                 <span>Container metadata</span>
-                <span className="font-mono tabular-nums">
+                <span className="font-mono text-muted-foreground tabular-nums">
                   {summary.beforeScan.entries.length}
                 </span>
               </div>
 
               {summary.beforeScan.entries.length === 0 ? (
-                <p className="font-mono text-xs text-tertiary">
+                <p className="text-xs text-muted-foreground">
                   No EXIF, XMP, IPTC, C2PA, or AI text chunks found.
                 </p>
               ) : (
-                <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-xs">
+                <ul className="m-0 flex list-none flex-col gap-2 p-0 font-mono text-xs">
                   {summary.beforeScan.entries.map((entry) => (
                     <li
                       key={entry.id}
                       className="flex flex-col gap-0.5 break-words"
                     >
-                      <span className="font-semibold text-secondary">
+                      <span className="font-medium text-foreground">
                         {entry.label}
                       </span>
                       {entry.detail && (
-                        <span className="text-[11px] text-tertiary">
+                        <span className="text-[11px] text-muted-foreground">
                           {entry.detail}
                         </span>
                       )}
@@ -258,8 +243,8 @@ export const VaultAICheckRow = ({
               )}
             </div>
           </div>
-        </div>
-      )}
-    </article>
+        </CollapsibleContent>
+      </Collapsible>
+    </Card>
   );
 };

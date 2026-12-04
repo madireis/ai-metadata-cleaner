@@ -2,24 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
-  Copy01,
-  CpuChip01,
-  Download01,
-  Monitor01,
-  Moon01,
-  ShieldTick,
+  Copy,
+  Download,
+  Loader2,
+  Monitor,
+  Moon,
   Sun,
-} from '@untitledui/icons';
-import { LoadingIndicator } from '@/components/application/loading-indicator/loading-indicator';
-import { Tabs } from '@/components/application/tabs/tabs';
-import { Badge } from '@/components/base/badges/badges';
-import {
-  ButtonGroup,
-  ButtonGroupItem,
-} from '@/components/base/button-group/button-group';
-import { Button } from '@/components/base/buttons/button';
-import { CloseButton } from '@/components/base/buttons/close-button';
-import { Toggle } from '@/components/base/toggle/toggle';
+  X,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   type AICheckItem,
   VaultAICheckRow,
@@ -48,7 +41,7 @@ import type {
   WorkerCleanRequest,
 } from '@/core/types';
 import { buildZipArchive } from '@/core/zip';
-import { useTheme } from '@/providers/theme-provider';
+import { cn } from '@/lib/utils';
 import { playBrandReaction, playVaultEntrance } from '@/ui/motion';
 import { isInAppWebview } from '@/ui/webview';
 
@@ -61,6 +54,19 @@ const ALLOWED_MIMES = new Set<SupportedMime>([
 ]);
 
 type ActiveTab = 'clean' | 'ai-check';
+type ThemeSetting = 'system' | 'light' | 'dark';
+
+function loadSavedTheme(): ThemeSetting {
+  try {
+    const saved = localStorage.getItem('cleaner-theme');
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access restriction
+  }
+  return 'system';
+}
 
 function inferMimeFromName(name: string): SupportedMime | null {
   const lower = name.toLowerCase();
@@ -93,7 +99,7 @@ function validateFile(file: File): ValidationResult {
     const mb = (file.size / (1024 * 1024)).toFixed(1);
     return {
       ok: false,
-      reason: `File is ${mb} MB, which exceeds the 10 MB limit. Compress or resize it below 10 MB and retry.`,
+      reason: `File is ${mb} MB, which exceeds the 10 MB limit. Resize it below 10 MB and retry.`,
     };
   }
   return { ok: true, mime };
@@ -120,7 +126,7 @@ interface PendingJobMeta {
 }
 
 export const App = () => {
-  const { theme, setTheme } = useTheme();
+  const [theme, setTheme] = useState<ThemeSetting>(loadSavedTheme);
   const [activeTab, setActiveTab] = useState<ActiveTab>('clean');
   const [mode, setMode] = useState<CleanMode>('redraw');
   const [fingerprint, setFingerprint] = useState(true);
@@ -153,6 +159,38 @@ export const App = () => {
   itemsRef.current = items;
   const aiItemsRef = useRef<AICheckItem[]>([]);
   aiItemsRef.current = aiItems;
+
+  useEffect(() => {
+    const applyTheme = () => {
+      const root = document.documentElement;
+      if (theme === 'system') {
+        const isDark = window.matchMedia(
+          '(prefers-color-scheme: dark)',
+        ).matches;
+        root.classList.toggle('dark', isDark);
+        try {
+          localStorage.removeItem('cleaner-theme');
+        } catch {
+          // Ignore
+        }
+      } else {
+        root.classList.toggle('dark', theme === 'dark');
+        try {
+          localStorage.setItem('cleaner-theme', theme);
+        } catch {
+          // Ignore
+        }
+      }
+    };
+
+    applyTheme();
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      if (theme === 'system') applyTheme();
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [theme]);
 
   useEffect(() => {
     if (shellRef.current) {
@@ -206,9 +244,7 @@ export const App = () => {
       });
 
       const names = expired.map((e) => e.outputName).join(', ');
-      setPurgeNotice(
-        `${names} deleted from memory 2 minutes after download.`,
-      );
+      setPurgeNotice(`${names} cleared from memory 2 minutes after download.`);
     };
 
     tick();
@@ -568,13 +604,13 @@ export const App = () => {
   }, [activeTab, processAiCheckFiles, processCleanFiles]);
 
   const cycleTheme = () => {
-    setTheme(
-      theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system',
+    setTheme((prev) =>
+      prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system',
     );
   };
 
   const ThemeIcon =
-    theme === 'light' ? Sun : theme === 'dark' ? Moon01 : Monitor01;
+    theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
   const themeLabel =
     theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'Auto';
 
@@ -598,7 +634,7 @@ export const App = () => {
     const zipBlob = new Blob([archive.buffer as ArrayBuffer], {
       type: 'application/zip',
     });
-    triggerDownload(zipBlob, 'metadata-vault-cleaned.zip');
+    triggerDownload(zipBlob, 'metadata-cleaner.zip');
     const ts = Date.now();
     setNow(ts);
     setPurgeNotice(null);
@@ -671,119 +707,114 @@ export const App = () => {
     void processCleanFiles([aiItem.file]);
   };
 
-  const verifiedCount = items.filter((i) => i.afterScan.clean).length;
-  const aiConfirmedCount = aiItems.filter(
-    (i) => i.summary.verdict === 'ai-detected',
-  ).length;
-
   return (
     <>
       <a className="skip-link" href="#dropzone">
-        Skip to image tool
+        Skip to image cleaner
       </a>
 
       {showWebviewBanner && (
         <div
           role="status"
-          className="border-b border-utility-yellow-200 bg-utility-yellow-50 px-3.5 py-2 text-xs text-utility-yellow-700"
+          className="border-b border-amber-500/25 bg-amber-500/10 px-5 py-2.5 text-xs text-amber-800 dark:text-amber-300"
         >
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
             <span>
-              In-app browsers often block file downloads. Open this page in Safari, Chrome, or your system browser to save cleaned images.
+              In-app browsers often block downloads. Open this page in Safari or Chrome to save cleaned images.
             </span>
-            <CloseButton
-              size="xs"
-              label="Dismiss browser warning"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Dismiss browser warning"
               onClick={() => setShowWebviewBanner(false)}
-            />
+            >
+              <X className="size-3.5" />
+            </Button>
           </div>
         </div>
       )}
 
       <div
         ref={shellRef}
-        className="mx-auto flex max-w-4xl flex-col gap-3.5 px-3.5 pt-3.5 pb-7"
+        className="mx-auto flex max-w-2xl flex-col gap-8 px-5 py-8 sm:py-14"
       >
-        <header className="anim-reveal flex items-center justify-between gap-3 border-b border-secondary pb-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <header className="anim-reveal flex items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <VaultBrandMark markRef={brandMarkRef} />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-primary">
-                  Metadata Vault
-                </h1>
-                <Badge
-                  type="color"
-                  size="sm"
-                  color="brand"
-                  className="font-mono text-[10.5px] tracking-wider"
-                >
-                  100% LOCAL
-                </Badge>
-              </div>
-              <p className="text-xs text-tertiary">
-                Strips &amp; inspects EXIF, GPS, XMP, IPTC, C2PA &amp; AI prompts in your browser. Zero uploads.
+              <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                Metadata Cleaner
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Strip hidden photo &amp; AI metadata privately in your browser.
               </p>
             </div>
           </div>
 
           <Button
             id="theme-toggle"
-            color="secondary"
+            variant="ghost"
             size="sm"
-            iconLeading={ThemeIcon}
             onClick={cycleTheme}
             aria-label={`Color theme: ${themeLabel}. Click to switch`}
-            className="shrink-0 font-mono"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
           >
-            {themeLabel}
+            <ThemeIcon className="size-4" />
+            <span className="hidden sm:inline">{themeLabel}</span>
           </Button>
         </header>
 
-        <main className="flex flex-col gap-3.5">
+        <main className="flex flex-col gap-8">
           <Tabs
-            selectedKey={activeTab}
-            onSelectionChange={(key) => {
-              if (key === 'clean' || key === 'ai-check') {
-                setActiveTab(key);
+            value={activeTab}
+            onValueChange={(val) => {
+              if (val === 'clean' || val === 'ai-check') {
+                setActiveTab(val);
               }
             }}
-            className="gap-3.5"
+            className="gap-6"
           >
-            <Tabs.List
-              type="button-border"
-              size="sm"
-              fullWidth
+            <TabsList
+              variant="line"
+              className="w-full justify-start gap-6 border-b border-border pb-0"
               aria-label="Workspace mode"
             >
-              <Tabs.Item
-                id="clean"
-                icon={ShieldTick}
-                badge={items.length > 0 ? items.length : undefined}
-              >
+              <TabsTrigger value="clean" className="flex-none px-0 pb-3 text-sm">
                 Clean metadata
-              </Tabs.Item>
-              <Tabs.Item
-                id="ai-check"
-                icon={CpuChip01}
-                badge={aiItems.length > 0 ? aiItems.length : undefined}
+                {items.length > 0 && (
+                  <span className="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                    {items.length}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger
+                value="ai-check"
+                className="flex-none px-0 pb-3 text-sm"
               >
                 AI check
-              </Tabs.Item>
-            </Tabs.List>
+                {aiItems.length > 0 && (
+                  <span className="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                    {aiItems.length}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
 
             {purgeNotice && (
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-center justify-between gap-2.5 rounded-lg bg-utility-green-50 px-3 py-2 text-xs text-utility-green-700 ring-1 ring-utility-green-200 ring-inset"
+                className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300"
               >
-                <span className="font-mono">{purgeNotice}</span>
-                <CloseButton
-                  size="xs"
-                  label="Dismiss purge notification"
+                <span>{purgeNotice}</span>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Dismiss notification"
                   onClick={() => setPurgeNotice(null)}
-                />
+                >
+                  <X className="size-3.5" />
+                </Button>
               </div>
             )}
 
@@ -791,143 +822,158 @@ export const App = () => {
               <div
                 role="alert"
                 aria-live="assertive"
-                className="flex flex-col gap-1.5"
+                className="flex flex-col gap-2"
               >
                 {errors.map((err) => (
                   <div
                     key={err.id}
-                    className="flex items-start justify-between gap-2.5 rounded-lg bg-utility-red-50 px-3 py-2 text-xs text-utility-red-700 ring-1 ring-utility-red-200 ring-inset"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-xs text-destructive"
                   >
                     <div className="flex min-w-0 items-start gap-2">
                       <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                      <span className="font-mono break-words">
+                      <span className="break-words">
                         {err.fileName}: {err.reason}
                       </span>
                     </div>
-                    <CloseButton
-                      size="xs"
-                      label={`Dismiss error for ${err.fileName}`}
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Dismiss error for ${err.fileName}`}
                       onClick={() =>
                         setErrors((prev) => prev.filter((e) => e.id !== err.id))
                       }
-                    />
+                    >
+                      <X className="size-3.5" />
+                    </Button>
                   </div>
                 ))}
               </div>
             )}
 
-            <Tabs.Panel id="clean" className="flex flex-col gap-3.5">
-              {/* Tool-first controls + drop zone above the fold */}
+            <TabsContent value="clean" className="flex flex-col gap-6">
               <section
                 aria-label="Clean metadata input"
-                className="anim-reveal flex flex-col gap-2.5"
+                className="anim-reveal flex flex-col gap-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <ButtonGroup
-                    size="sm"
-                    disallowEmptySelection
-                    selectedKeys={new Set([mode])}
-                    aria-label="Cleaning mode"
-                    onSelectionChange={(keys) => {
-                      const first = Array.from(keys)[0];
-                      if (first === 'redraw' || first === 'preserve') {
-                        setMode(first);
-                      }
-                    }}
-                  >
-                    <ButtonGroupItem id="redraw">Redraw image</ButtonGroupItem>
-                    <ButtonGroupItem id="preserve">
-                      Preserve pixels
-                    </ButtonGroupItem>
-                  </ButtonGroup>
-
-                  {/* FR-7: Hidden when Preserve mode is selected */}
-                  {mode === 'redraw' && (
-                    <div
-                      id="fingerprint-row"
-                      className="rounded-lg bg-primary px-3 py-1.5 ring-1 ring-secondary ring-inset"
-                    >
-                      <Toggle
-                        id="fingerprint-toggle"
-                        size="sm"
-                        label="Randomize fingerprint"
-                        hint="Scale <0.5%, rotation <0.25°, ±1 noise"
-                        isSelected={fingerprint}
-                        onChange={setFingerprint}
-                      />
-                    </div>
-                  )}
-                </div>
-
                 <VaultDropZone
                   dropzoneId="dropzone"
                   testId="file-input"
                   isProcessing={cleanProcessing.length > 0}
                   onFilesSelected={(files) => void processCleanFiles(files)}
                 />
+
+                {/* Quiet, spacious controls row */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                  <div
+                    role="radiogroup"
+                    aria-label="Cleaning mode"
+                    className="inline-flex items-center rounded-lg bg-muted p-1"
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === 'redraw'}
+                      onClick={() => setMode('redraw')}
+                      className={cn(
+                        'rounded-md px-3 py-1.5 text-xs font-medium transition-all',
+                        mode === 'redraw'
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      Redraw image
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === 'preserve'}
+                      onClick={() => setMode('preserve')}
+                      className={cn(
+                        'rounded-md px-3 py-1.5 text-xs font-medium transition-all',
+                        mode === 'preserve'
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      Preserve pixels
+                    </button>
+                  </div>
+
+                  {/* FR-7: Hidden when Preserve mode is selected */}
+                  {mode === 'redraw' && (
+                    <label
+                      id="fingerprint-row"
+                      htmlFor="fingerprint-toggle"
+                      className="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground select-none"
+                    >
+                      <Switch
+                        id="fingerprint-toggle"
+                        checked={fingerprint}
+                        onCheckedChange={setFingerprint}
+                      />
+                      <span className="font-medium text-foreground">
+                        Slightly alter fingerprint
+                      </span>
+                    </label>
+                  )}
+                </div>
               </section>
 
               {(items.length > 0 || cleanProcessing.length > 0) && (
                 <section
-                  aria-label="Processed files ledger"
-                  className="flex flex-col gap-2"
+                  aria-label="Cleaned files"
+                  className="flex flex-col gap-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary px-3 py-2 ring-1 ring-secondary ring-inset">
-                    <div className="flex items-center gap-1.5 font-mono text-xs tabular-nums">
-                      <span className="font-medium text-secondary">
-                        {items.length} {items.length === 1 ? 'file' : 'files'}
-                      </span>
-                      <span aria-hidden="true" className="text-quaternary">
-                        /
-                      </span>
-                      <span className="font-semibold text-utility-green-700">
-                        {verifiedCount} verified clean
-                      </span>
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {items.length} {items.length === 1 ? 'file' : 'files'}
+                    </span>
 
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Button
-                        color="secondary"
+                        variant="ghost"
                         size="xs"
-                        iconLeading={copiedReport ? Check : Copy01}
-                        isDisabled={items.length === 0}
+                        disabled={items.length === 0}
                         onClick={() => void handleCopyReport()}
                       >
+                        {copiedReport ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
                         {copiedReport ? 'Copied' : 'Copy report'}
                       </Button>
 
                       {items.length >= 2 && (
                         <Button
                           id="download-zip-btn"
-                          color="primary"
                           size="xs"
-                          iconLeading={Download01}
                           onClick={() => void handleDownloadZip()}
                         >
+                          <Download className="size-3.5" />
                           Download all (.zip)
                         </Button>
                       )}
 
                       <Button
-                        color="tertiary"
+                        variant="ghost"
                         size="xs"
                         onClick={handleClearClean}
+                        className="text-muted-foreground"
                       >
                         Clear
                       </Button>
                     </div>
                   </div>
 
-                  <div aria-live="polite" className="flex flex-col gap-2">
+                  <div aria-live="polite" className="flex flex-col gap-3">
                     {cleanProcessing.map((job) => (
                       <div
                         key={job.id}
-                        className="flex items-center gap-2.5 rounded-xl bg-brand-primary_alt px-3 py-2.5 ring-1 ring-brand ring-inset"
+                        className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 text-xs text-muted-foreground"
                       >
-                        <LoadingIndicator type="line-spinner" size="sm" />
-                        <span className="truncate font-mono text-xs text-secondary">
-                          Scanning &amp; cleaning {job.name}…
-                        </span>
+                        <Loader2 className="size-4 animate-spin text-primary" />
+                        <span className="truncate">Cleaning {job.name}…</span>
                       </div>
                     ))}
 
@@ -945,27 +991,18 @@ export const App = () => {
                   </div>
                 </section>
               )}
-            </Tabs.Panel>
+            </TabsContent>
 
-            <Tabs.Panel id="ai-check" className="flex flex-col gap-3.5">
+            <TabsContent value="ai-check" className="flex flex-col gap-6">
               <section
-                aria-label="AI generation check input"
-                className="flex flex-col gap-2.5"
+                aria-label="AI check input"
+                className="flex flex-col gap-3"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary px-3 py-2 ring-1 ring-secondary ring-inset">
-                  <p className="text-xs text-secondary">
-                    Inspects embedded AI prompts, generator signatures, C2PA assertions, camera EXIF, and pixel/dimension heuristics locally.
-                  </p>
-                  <Badge type="color" size="sm" color="gray" className="font-mono">
-                    Advisory + Metadata
-                  </Badge>
-                </div>
-
                 <VaultDropZone
                   dropzoneId="ai-dropzone"
                   testId="ai-file-input"
-                  actionText="Select image to inspect"
-                  descriptionText="or drop JPG, PNG, WebP, or AVIF to check for AI signals"
+                  headline="Drop an image to inspect, or browse"
+                  subline="Checks embedded AI prompts, C2PA credentials, camera EXIF, and pixel clues locally"
                   isProcessing={aiProcessing.length > 0}
                   onFilesSelected={(files) => void processAiCheckFiles(files)}
                 />
@@ -974,40 +1011,33 @@ export const App = () => {
               {(aiItems.length > 0 || aiProcessing.length > 0) && (
                 <section
                   aria-label="AI inspection results"
-                  className="flex flex-col gap-2"
+                  className="flex flex-col gap-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary px-3 py-2 ring-1 ring-secondary ring-inset">
-                    <div className="flex items-center gap-1.5 font-mono text-xs tabular-nums">
-                      <span className="font-medium text-secondary">
-                        {aiItems.length}{' '}
-                        {aiItems.length === 1 ? 'inspected' : 'inspected'}
-                      </span>
-                      <span aria-hidden="true" className="text-quaternary">
-                        /
-                      </span>
-                      <span className="font-semibold text-utility-red-700">
-                        {aiConfirmedCount} AI metadata confirmed
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {aiItems.length}{' '}
+                      {aiItems.length === 1 ? 'image checked' : 'images checked'}
+                    </span>
 
                     <Button
-                      color="tertiary"
+                      variant="ghost"
                       size="xs"
                       onClick={handleClearAi}
+                      className="text-muted-foreground"
                     >
                       Clear
                     </Button>
                   </div>
 
-                  <div aria-live="polite" className="flex flex-col gap-2">
+                  <div aria-live="polite" className="flex flex-col gap-3">
                     {aiProcessing.map((job) => (
                       <div
                         key={job.id}
-                        className="flex items-center gap-2.5 rounded-xl bg-brand-primary_alt px-3 py-2.5 ring-1 ring-brand ring-inset"
+                        className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 text-xs text-muted-foreground"
                       >
-                        <LoadingIndicator type="line-spinner" size="sm" />
-                        <span className="truncate font-mono text-xs text-secondary">
-                          Inspecting provenance &amp; pixels for {job.name}…
+                        <Loader2 className="size-4 animate-spin text-primary" />
+                        <span className="truncate">
+                          Inspecting {job.name}…
                         </span>
                       </div>
                     ))}
@@ -1025,24 +1055,13 @@ export const App = () => {
                   </div>
                 </section>
               )}
-            </Tabs.Panel>
+            </TabsContent>
           </Tabs>
 
-          {/* Persistent scope & limitations note (FR-16) */}
-          <footer className="anim-reveal flex flex-col gap-2 border-t border-secondary pt-3">
-            <div
-              role="note"
-              className="flex flex-col gap-1 rounded-xl bg-primary px-3.5 py-2.5 ring-1 ring-secondary ring-inset"
-            >
-              <span className="font-mono text-[11px] font-bold tracking-wider text-tertiary uppercase">
-                Scope &amp; limits
-              </span>
-              <p className="text-xs text-secondary">
-                This tool removes and inspects container metadata and basic pixel heuristics only. It cannot remove or detect invisible pixel-level watermarks (such as SynthID), cannot guarantee whether a metadata-stripped image is AI-generated, and cannot control third-party detector outcomes.
-              </p>
-            </div>
-            <p className="text-center font-mono text-[11px] text-tertiary">
-              Zero server upload · Cleaned files auto-purge from browser memory 2:00 after download
+          {/* Quiet persistent disclaimer & privacy promise (FR-16) */}
+          <footer className="anim-reveal pt-2">
+            <p className="text-center text-xs leading-relaxed text-muted-foreground">
+              Images stay on your device, are never uploaded, and clear from browser memory 2 minutes after download. Container cleaning cannot remove invisible pixel watermarks like SynthID.
             </p>
           </footer>
         </main>

@@ -23,13 +23,13 @@ export default defineConfig({
           if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
             return 'vendor-react';
           }
-          if (id.includes('node_modules/react-aria') || id.includes('node_modules/@react-aria') || id.includes('node_modules/@react-stately')) {
-            return 'vendor-aria';
+          if (id.includes('node_modules/radix-ui') || id.includes('node_modules/@radix-ui')) {
+            return 'vendor-radix';
           }
           if (id.includes('node_modules/animejs')) {
             return 'vendor-anime';
           }
-          if (id.includes('node_modules/@untitledui/icons')) {
+          if (id.includes('node_modules/lucide-react')) {
             return 'vendor-icons';
           }
         },

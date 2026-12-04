@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+    --background: oklch(0.992 0 0);
+    --foreground: oklch(0.165 0.008 240);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.165 0.008 240);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.165 0.008 240);
+    /* Single calm accent: deep teal in light mode */
+    --primary: oklch(0.47 0.092 180);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.962 0.004 240);
+    --secondary-foreground: oklch(0.22 0.008 240);
+    --muted: oklch(0.962 0.004 240);
+    --muted-foreground: oklch(0.49 0.012 240);
+    --accent: oklch(0.955 0.015 180);
+    --accent-foreground: oklch(0.26 0.05 180);
+    --destructive: oklch(0.54 0.2 25);
+    --border: oklch(0.912 0.006 240);
+    --input: oklch(0.89 0.008 240);
+    --ring: oklch(0.47 0.092 180);
+    --radius: 0.75rem;
+}
+
+.dark {
+    --background: oklch(0.14 0.008 240);
+    --foreground: oklch(0.965 0.004 240);
+    --card: oklch(0.175 0.009 240);
+    --card-foreground: oklch(0.965 0.004 240);
+    --popover: oklch(0.175 0.009 240);
+    --popover-foreground: oklch(0.965 0.004 240);
+    /* Brighter teal in dark mode */
+    --primary: oklch(0.75 0.125 178);
+    --primary-foreground: oklch(0.16 0.035 180);
+    --secondary: oklch(0.225 0.01 240);
+    --secondary-foreground: oklch(0.94 0.004 240);
+    --muted: oklch(0.225 0.01 240);
+    --muted-foreground: oklch(0.68 0.012 240);
+    --accent: oklch(0.24 0.03 180);
+    --accent-foreground: oklch(0.88 0.06 178);
+    --destructive: oklch(0.68 0.18 22);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 14%);
+    --ring: oklch(0.75 0.125 178);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 100;
+  padding: 8px 14px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
